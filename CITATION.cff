@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "If you use this teaching resource, please cite the project and acknowledge its AI-assisted co-authorship."
+title: "RxJS OFD: Operator Family Diagrams"
+type: software
+version: 0.1.0
+authors:
+  - family-names: Schenker
+    given-names: Hans
+repository-code: "https://github.com/hansschenker/rxjs-ofd"
+abstract: "A semantic visual atlas for learning RxJS 7.8.2 by operator families and policies, developed in collaboration with ChatGPT (OpenAI GPT-6.2), AI co-author and main contributor to diagram design and semantic documentation."
+keywords:
+  - RxJS
+  - functional reactive programming
+  - operator families
+  - operator family diagrams

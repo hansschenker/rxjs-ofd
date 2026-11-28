@@ -1,0 +1,451 @@
+{
+  "version": "0.1.0",
+  "rxjs": "7.8.2",
+  "notation": "T* denotes an Observable of T; [T] an array; × a tuple or product of inputs; T? zero or one next value. Stream shapes omit lifecycle.",
+  "families": [
+    {
+      "id": "01-conditional-propagation",
+      "title": "Conditional propagation",
+      "shape": "T* → T*; partition: T* → (T* × T*)",
+      "question": "What determines whether a value may pass?",
+      "rows": [
+        {
+          "policy": "Value predicate",
+          "operators": "filter / reject*",
+          "behavior": "Evaluate a predicate on the current value.",
+          "axis": "value"
+        },
+        {
+          "policy": "Changing condition",
+          "operators": "when* / unless*",
+          "behavior": "Sample the latest Boolean at a source occurrence.",
+          "axis": "time"
+        },
+        {
+          "policy": "Changing context",
+          "operators": "filterWith*",
+          "behavior": "Evaluate a value against changing context.",
+          "axis": "value"
+        },
+        {
+          "policy": "Routing",
+          "operators": "partition / partitionWhen*",
+          "behavior": "Select one of two complementary branches.",
+          "axis": "signal"
+        }
+      ],
+      "summary": "The source determines when a decision is made; the condition determines whether or where a value propagates.",
+      "notes": "filter receives value and index. The proposed when requires an initial Boolean and emits only on source next. partition does not automatically share execution; partitionWhen in rxjs-when uses explicit ref-counted sharing."
+    },
+    {
+      "id": "02-boundary-control",
+      "title": "Boundary control",
+      "shape": "T* → T*",
+      "question": "What opens or closes propagation?",
+      "rows": [
+        {
+          "policy": "Count",
+          "operators": "take / skip",
+          "behavior": "Take or skip the first N values.",
+          "axis": "count"
+        },
+        {
+          "policy": "From end",
+          "operators": "takeLast / skipLast",
+          "behavior": "Count relative to the end of the sequence.",
+          "axis": "count"
+        },
+        {
+          "policy": "Predicate",
+          "operators": "takeWhile / skipWhile",
+          "behavior": "Detect the first predicate failure.",
+          "axis": "value"
+        },
+        {
+          "policy": "Signal",
+          "operators": "takeUntil / skipUntil",
+          "behavior": "Use the first notifier next as a boundary.",
+          "axis": "signal"
+        },
+        {
+          "policy": "Duration",
+          "operators": "takeFor* / skipFor*",
+          "behavior": "Use a timer as the boundary notifier.",
+          "axis": "time"
+        }
+      ],
+      "summary": "A boundary policy determines when propagation begins, ends, or which end-relative values are retained.",
+      "notes": "take terminates after its quota; skip opens after its quota. takeWhile completes on predicate failure (optionally including the failing value); skipWhile opens permanently. takeLast emits at completion; skipLast holds back a trailing queue. Notifier completion without next is not a boundary for takeUntil/skipUntil."
+    },
+    {
+      "id": "03-buffering-windowing",
+      "title": "Buffering and windowing",
+      "shape": "T* → [T]*  or  T* → (T*)*",
+      "question": "What determines the boundaries of a group?",
+      "rows": [
+        {
+          "policy": "Count",
+          "operators": "bufferCount / windowCount",
+          "behavior": "Number of occurrences.",
+          "axis": "count"
+        },
+        {
+          "policy": "Time",
+          "operators": "bufferTime / windowTime",
+          "behavior": "Elapsed duration and optional opening intervals.",
+          "axis": "time"
+        },
+        {
+          "policy": "Signal",
+          "operators": "buffer / window",
+          "behavior": "External boundary notification.",
+          "axis": "signal"
+        },
+        {
+          "policy": "Dynamic close",
+          "operators": "bufferWhen / windowWhen",
+          "behavior": "Create the next closing notifier for each group.",
+          "axis": "signal"
+        },
+        {
+          "policy": "Open and close",
+          "operators": "bufferToggle / windowToggle",
+          "behavior": "Control each group's lifetime using signals.",
+          "axis": "signal"
+        }
+      ],
+      "summary": "The boundary policies correspond closely. A buffer emits an array; a window exposes an inner Observable.",
+      "notes": "Count, time and toggle variants may overlap or leave gaps depending on configuration. Windows are live inner streams; subscribe promptly. Source completion closes outstanding groups with operator-specific details. Cancellation releases active controls and timers."
+    },
+    {
+      "id": "04-rate-regulation",
+      "title": "Rate regulation",
+      "shape": "T* → T*",
+      "question": "Which values may survive a temporal interval?",
+      "rows": [
+        {
+          "policy": "Silence",
+          "operators": "debounce / debounceTime",
+          "behavior": "Latest value after quiet; each new value resets the interval.",
+          "axis": "time"
+        },
+        {
+          "policy": "Trailing",
+          "operators": "audit / auditTime",
+          "behavior": "Latest value at the end of an interval started by a value.",
+          "axis": "time"
+        },
+        {
+          "policy": "Leading / trailing",
+          "operators": "throttle / throttleTime",
+          "behavior": "Limit emissions during intervals; choose leading/trailing.",
+          "axis": "time"
+        },
+        {
+          "policy": "Sampling",
+          "operators": "sample / sampleTime",
+          "behavior": "Latest unsampled value at a sampling tick.",
+          "axis": "signal"
+        }
+      ],
+      "summary": "Four selection policies, each with a duration-based and a signal-based control form.",
+      "notes": "sample takes a notifier; audit, debounce and throttle take duration selectors in their signal forms. throttle defaults to leading only. Completion behavior differs: debounceTime flushes pending value on completion; sampleTime does not automatically flush. Cancellation disposes scheduled work and controls."
+    },
+    {
+      "id": "05-flattening",
+      "title": "Flattening",
+      "shape": "(T*)* → T*; Map: (A → T*) → A* → T*",
+      "question": "What happens when a new inner stream arrives?",
+      "rows": [
+        {
+          "policy": "Overlap",
+          "operators": "mergeAll / mergeMap",
+          "behavior": "Allow overlapping inner executions; optionally bound them.",
+          "axis": "execution"
+        },
+        {
+          "policy": "Queue",
+          "operators": "concatAll / concatMap",
+          "behavior": "Wait for the current inner to finish.",
+          "axis": "count"
+        },
+        {
+          "policy": "Replace",
+          "operators": "switchAll / switchMap",
+          "behavior": "Unsubscribe the active inner; subscribe to the latest.",
+          "axis": "time"
+        },
+        {
+          "policy": "Ignore while busy",
+          "operators": "exhaustAll / exhaustMap",
+          "behavior": "Ignore arrivals while an inner is active.",
+          "axis": "signal"
+        }
+      ],
+      "summary": "Same higher-order flattening intention. Only the inner-subscription policy changes; Map variants additionally project.",
+      "notes": "The outer stream determines arrival times. mergeMap can queue when concurrency is bounded; concatMap serializes. switchMap cancels subscriptions, not necessarily external effects. exhaustMap does not queue rejected arrivals. Completion waits for relevant active/queued inner work; errors and downstream unsubscription tear down active subscriptions."
+    },
+    {
+      "id": "06-coordination",
+      "title": "Coordination",
+      "shape": "A* × B* → (A × B)*; forkJoin emits at most once",
+      "question": "What determines when values are combined?",
+      "rows": [
+        {
+          "policy": "Position",
+          "operators": "zip / zipWith",
+          "behavior": "Match values at corresponding ordinal positions.",
+          "axis": "count"
+        },
+        {
+          "policy": "Latest",
+          "operators": "combineLatest / combineLatestWith",
+          "behavior": "Any initialized input can trigger a new tuple.",
+          "axis": "time"
+        },
+        {
+          "policy": "Primary source",
+          "operators": "withLatestFrom",
+          "behavior": "Only a primary-source value triggers the latest tuple.",
+          "axis": "signal"
+        },
+        {
+          "policy": "Completion",
+          "operators": "forkJoin",
+          "behavior": "Combine last values after all inputs complete.",
+          "axis": "execution"
+        }
+      ],
+      "summary": "The memory and triggering policies determine which values are combined and when.",
+      "notes": "zip queues unmatched values. combineLatest retains one value per input and waits until each has emitted; withLatestFrom requires initialized auxiliaries. forkJoin emits only if every input has emitted and completed; it cannot emit while a required input never completes."
+    },
+    {
+      "id": "07-accumulation",
+      "title": "Accumulation",
+      "shape": "T* → S*; final aggregation: T* → S?",
+      "question": "When is accumulated state exposed?",
+      "rows": [
+        {
+          "policy": "Incremental",
+          "operators": "scan",
+          "behavior": "Expose successive accumulated states.",
+          "axis": "value"
+        },
+        {
+          "policy": "Final",
+          "operators": "reduce",
+          "behavior": "Expose the accumulated state upon completion.",
+          "axis": "execution"
+        },
+        {
+          "policy": "Collection",
+          "operators": "toArray",
+          "behavior": "Collect values into an array until completion.",
+          "axis": "count"
+        },
+        {
+          "policy": "Specialized",
+          "operators": "count / min / max",
+          "behavior": "Apply a specialized aggregation.",
+          "axis": "value"
+        },
+        {
+          "policy": "Reactive",
+          "operators": "mergeScan / switchScan",
+          "behavior": "Compute state through inner Observables.",
+          "axis": "signal"
+        }
+      ],
+      "summary": "Stateful accumulation is shared; accumulator shape, emission timing and inner-subscription policy vary.",
+      "notes": "State belongs to an individual subscription unless shared. scan does not emit the seed by itself. reduce without a seed emits no value for an empty source; seeded reduce can emit its seed. mergeScan allows overlap subject to concurrency; switchScan replaces the active inner. Final aggregators require completion."
+    },
+    {
+      "id": "08-distinctness",
+      "title": "Distinctness",
+      "shape": "T* → T*",
+      "question": "Against which remembered values is a value compared?",
+      "rows": [
+        {
+          "policy": "Full history",
+          "operators": "distinct",
+          "behavior": "Remember previously accepted keys.",
+          "axis": "value"
+        },
+        {
+          "policy": "Previous emission",
+          "operators": "distinctUntilChanged",
+          "behavior": "Compare against the last emitted value or key.",
+          "axis": "count"
+        },
+        {
+          "policy": "Previous key",
+          "operators": "distinctUntilKeyChanged",
+          "behavior": "Compare a selected property of successive outputs.",
+          "axis": "value"
+        },
+        {
+          "policy": "Reset signal",
+          "operators": "distinct(keySelector, flushes$)",
+          "behavior": "Clear remembered keys on an external signal.",
+          "axis": "signal"
+        },
+        {
+          "policy": "Timed history",
+          "operators": "distinctWithin*",
+          "behavior": "Proposed: expire remembered keys by duration.",
+          "axis": "time"
+        }
+      ],
+      "summary": "Duplicate suppression is driven by comparison and memory-retention policies.",
+      "notes": "distinct may grow its key set indefinitely without flushing. distinctUntilChanged compares with the last emitted value/key, not the most recent discarded value. Comparator and key selector semantics are user-defined. distinctWithin is a design proposal, not an implemented or fully specified API."
+    },
+    {
+      "id": "09-reiteration-recovery",
+      "title": "Reiteration and recovery",
+      "shape": "T* → T* or replacement stream",
+      "question": "What happens after a terminal signal?",
+      "rows": [
+        {
+          "policy": "Completion",
+          "operators": "repeat / repeatWhen",
+          "behavior": "Resubscribe after completion, subject to policy.",
+          "axis": "execution"
+        },
+        {
+          "policy": "Error",
+          "operators": "retry / retryWhen",
+          "behavior": "Resubscribe after an error, subject to policy.",
+          "axis": "signal"
+        },
+        {
+          "policy": "Replacement",
+          "operators": "catchError",
+          "behavior": "Select a replacement Observable on error.",
+          "axis": "value"
+        },
+        {
+          "policy": "Continuation",
+          "operators": "onErrorResumeNext / onErrorResumeNextWith",
+          "behavior": "Continue to the next input after error or completion.",
+          "axis": "count"
+        }
+      ],
+      "summary": "These operators primarily change execution by resubscribing or replacing a terminated stream.",
+      "notes": "repeat and retry support counts and delay policies. repeatWhen/retryWhen are legacy notifier variants deprecated in favor of delay configuration. A resubscription may recreate cold-source work; it cannot restart an already terminal hot Subject. onErrorResumeNext is a creation function; onErrorResumeNextWith is pipeable. Cancellation tears down active work and pending delays."
+    },
+    {
+      "id": "10-sharing",
+      "title": "Sharing",
+      "shape": "T* → T*; connect may change the result shape",
+      "question": "How is an execution distributed to observers?",
+      "rows": [
+        {
+          "policy": "Independent",
+          "operators": "Unshared cold source (baseline)",
+          "behavior": "One execution per subscription.",
+          "axis": "execution"
+        },
+        {
+          "policy": "Multicast",
+          "operators": "share",
+          "behavior": "Share an active execution with current subscribers.",
+          "axis": "value"
+        },
+        {
+          "policy": "Replay",
+          "operators": "shareReplay",
+          "behavior": "Share execution and retain replayable values.",
+          "axis": "count"
+        },
+        {
+          "policy": "Scoped",
+          "operators": "connect",
+          "behavior": "Share one execution within a selector's scope.",
+          "axis": "signal"
+        }
+      ],
+      "summary": "Connection, reset, retention and teardown policies change execution topology, often without changing value shape.",
+      "notes": "share has configurable connector and reset behavior. shareReplay has bufferSize/windowTime and refCount policies; default refCount is false. Plain share does not replay. connect subscribes to the selector result before connecting the source, enabling coordinated branches for synchronous sources. Hot producers may already be running."
+    },
+    {
+      "id": "11-timing-scheduling",
+      "title": "Timing and scheduling",
+      "shape": "T* → T*; timeout may switch to another value type",
+      "question": "Which aspect of execution timing is controlled?",
+      "rows": [
+        {
+          "policy": "Fixed delay",
+          "operators": "delay",
+          "behavior": "Shift next-value delivery using duration or date.",
+          "axis": "time"
+        },
+        {
+          "policy": "Dynamic delay",
+          "operators": "delayWhen",
+          "behavior": "Release a value on a duration Observable's next.",
+          "axis": "signal"
+        },
+        {
+          "policy": "Delivery",
+          "operators": "observeOn",
+          "behavior": "Schedule downstream notification delivery.",
+          "axis": "time"
+        },
+        {
+          "policy": "Connection",
+          "operators": "subscribeOn",
+          "behavior": "Schedule the upstream subscription.",
+          "axis": "execution"
+        },
+        {
+          "policy": "Deadline",
+          "operators": "timeout",
+          "behavior": "Error or switch when a first/each deadline is missed.",
+          "axis": "signal"
+        }
+      ],
+      "summary": "Delaying delivery, scheduling a subscription and enforcing deadlines are different timing policies.",
+      "notes": "Time originates in sources, notifiers and schedulers. delay does not delay a source error. In RxJS 7, delayWhen releases on duration next, not completion alone. observeOn schedules next/error/complete; subscribeOn schedules upstream subscription. timeout can select a replacement. Cancellation disposes scheduled work controlled by the subscription."
+    },
+    {
+      "id": "12-notification-lifecycle",
+      "title": "Notification and lifecycle",
+      "shape": "T* ↔ Notification<T>* for materialization",
+      "question": "How are protocol and lifecycle signals handled?",
+      "rows": [
+        {
+          "policy": "Reification",
+          "operators": "materialize",
+          "behavior": "Represent next, error and complete as values.",
+          "axis": "value"
+        },
+        {
+          "policy": "Restoration",
+          "operators": "dematerialize",
+          "behavior": "Interpret notification values as protocol signals.",
+          "axis": "value"
+        },
+        {
+          "policy": "Observation",
+          "operators": "tap",
+          "behavior": "Observe signals without projecting payloads.",
+          "axis": "signal"
+        },
+        {
+          "policy": "Teardown",
+          "operators": "finalize",
+          "behavior": "Run an effect when the subscription is torn down.",
+          "axis": "execution"
+        },
+        {
+          "policy": "Suppression",
+          "operators": "ignoreElements",
+          "behavior": "Discard next values; preserve terminal signals.",
+          "axis": "count"
+        }
+      ],
+      "summary": "The family exposes or interacts with next, error, complete and unsubscription.",
+      "notes": "Unsubscription is not a notification and materialize does not turn it into a value. Materialized terminal notifications are emitted as next values followed by completion. finalize runs on completion, error or unsubscription. tap can cause an error if the user function throws."
+    }
+  ]
+}
